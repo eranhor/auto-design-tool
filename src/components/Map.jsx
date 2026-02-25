@@ -124,7 +124,7 @@ export function Map({ lotData, buildingsData, center, mapMode }) {
             if (!src) return;
             src.setData(lotData || { type: 'FeatureCollection', features: [] });
 
-            // Fit bounds to first feature
+            // Fit bounds to first feature with debounced-like check
             if (lotData?.features?.length > 0) {
                 const coords = lotData.features[0].geometry.coordinates[0];
                 if (coords?.length > 0) {
@@ -132,7 +132,8 @@ export function Map({ lotData, buildingsData, center, mapMode }) {
                         (acc, c) => acc.extend(c),
                         new maplibregl.LngLatBounds(coords[0], coords[0])
                     );
-                    m.fitBounds(bounds, { padding: 50, duration: 1000, maxZoom: 19 });
+                    // Use a slightly larger padding for better visual comfort
+                    m.fitBounds(bounds, { padding: 60, duration: 800, maxZoom: 20 });
                 }
             }
         };
@@ -167,29 +168,37 @@ export function Map({ lotData, buildingsData, center, mapMode }) {
         const m = map.current;
 
         const applyVisibility = () => {
-            const customLayerIds = [
+            const customLayerIds = new Set([
                 'lot-fill', 'lot-outline', 'easement-outline', 'water-feature-fill',
                 'grass-fill', 'garden-fill', 'pools-fill', 'buildings-fill',
                 'buildings-outline', 'barriers-line', 'paths-line', 'trees-point',
                 'satellite-layer'
-            ];
+            ]);
 
+            const isBaseVisible = mapMode === 'map' || mapMode === 'satellite';
             const layers = m.getStyle().layers;
+
+            // Batch style updates by using setLayoutProperty
             layers.forEach(layer => {
-                if (!customLayerIds.includes(layer.id) && layer.type !== 'background') {
-                    const isBaseVisible = mapMode === 'map' || mapMode === 'satellite';
-                    m.setLayoutProperty(layer.id, 'visibility', isBaseVisible ? 'visible' : 'none');
+                if (!customLayerIds.has(layer.id) && layer.type !== 'background') {
+                    const currentVis = m.getLayoutProperty(layer.id, 'visibility');
+                    const targetVis = isBaseVisible ? 'visible' : 'none';
+                    if (currentVis !== targetVis) {
+                        m.setLayoutProperty(layer.id, 'visibility', targetVis);
+                    }
                 }
             });
 
             if (m.getLayer('satellite-layer')) {
-                m.setLayoutProperty('satellite-layer', 'visibility', mapMode === 'satellite' ? 'visible' : 'none');
+                const satVis = mapMode === 'satellite' ? 'visible' : 'none';
+                if (m.getLayoutProperty('satellite-layer', 'visibility') !== satVis) {
+                    m.setLayoutProperty('satellite-layer', 'visibility', satVis);
+                }
             }
 
-            if (mapMode === 'focused') {
-                m.setPaintProperty('background', 'background-color', '#f8fafc');
-            } else {
-                m.setPaintProperty('background', 'background-color', '#e5e7eb');
+            const bgColor = mapMode === 'focused' ? '#f8fafc' : '#e5e7eb';
+            if (m.getPaintProperty('background', 'background-color') !== bgColor) {
+                m.setPaintProperty('background', 'background-color', bgColor);
             }
         };
 

@@ -229,6 +229,23 @@ main {
   width: 100%;
 }
 
+.map-loading-placeholder {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #64748b;
+  gap: 1rem;
+}
+
+.map-loading-placeholder p {
+  font-weight: 500;
+  font-size: 1.1rem;
+}
+
 .onboarding-overlay {
   position: absolute;
   top: 0;
@@ -344,4 +361,121 @@ main {
 .maplibregl-ctrl-logo,
 .maplibregl-ctrl-attrib {
   display: none !important;
+}
+
+/* ---- Activity Log Panel ---- */
+.activity-log-panel {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  width: 480px;
+  max-height: 280px;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.activity-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.activity-log-header span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.log-close-btn {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.log-close-btn:hover {
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.activity-log-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.log-line {
+  padding: 0.2rem 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #cbd5e1;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.log-line.log-error {
+  color: #f87171;
+}
+
+.log-line.log-warn {
+  color: #fbbf24;
+}
+
+.log-line.log-success {
+  color: #34d399;
+}
+
+.log-empty {
+  padding: 1.5rem;
+  text-align: center;
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+/* Scrollbar for log */
+.activity-log-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.activity-log-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.activity-log-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
 }
