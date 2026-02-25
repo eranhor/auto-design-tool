@@ -4,6 +4,8 @@ const Map = React.lazy(() => import('./components/Map').then(m => ({ default: m.
 import { ApiService } from './services/api';
 import { Droplets, Download, Map as MapIcon, Image as ImageIcon, Focus, Loader2, RefreshCw, Terminal, X } from 'lucide-react';
 
+const APP_VERSION = 'v0.1';
+
 function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -37,18 +39,15 @@ function App() {
       addLog(`🚀 Starting search for "${address}"${bypassCache ? ' (cache bypassed)' : ''}`);
       const t0 = performance.now();
 
-      // Step 1: Geocode
       const location = await ApiService.geocodeAddress(address, logOpts);
       setCenter(location);
       lastLocation.current = location;
       setLastSearchAddress(address);
 
-      // Save to history
       const newHistory = [address, ...history.filter(h => h !== address)].slice(0, 5);
       setHistory(newHistory);
       localStorage.setItem('searchHistory', JSON.stringify(newHistory));
 
-      // Step 2: Parallel fetch lot & buildings
       addLog('⏳ Fetching lot boundary and buildings in parallel...');
       const [lotCollection, allBuildings] = await Promise.all([
         ApiService.fetchLotBoundary(location.lat, location.lon, address, logOpts),
@@ -101,68 +100,68 @@ function App() {
   return (
     <div className="app-container">
       <header className="glass-header">
-        <div className="logo">
-          <Droplets className="logo-icon" size={32} />
-          <h1>IrriPlan <span>Auto</span></h1>
+        <div className="header-top">
+          <div className="logo">
+            <Droplets className="logo-icon" size={28} />
+            <h1>IrriPlan <span>Auto</span></h1>
+            <span className="version-badge">{APP_VERSION}</span>
+          </div>
+          <Search onSearch={handleSearch} loading={loading} history={history} />
         </div>
-        <Search onSearch={handleSearch} loading={loading} history={history} />
-        <div className="actions" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <div style={{ display: 'flex', backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: '8px', padding: '4px', gap: '4px' }}>
+        <div className="header-actions">
+          <div className="mode-toggle">
             <button
               onClick={() => setMapMode('focused')}
               className={`glass-btn ${mapMode === 'focused' ? 'active' : ''}`}
               title="Exclusive Lot Focus"
-              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
             >
               <Focus size={16} />
-              <span>Focus</span>
+              <span className="btn-label">Focus</span>
             </button>
             <button
               onClick={() => setMapMode('map')}
               className={`glass-btn ${mapMode === 'map' ? 'active' : ''}`}
               title="Street Map View"
-              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
             >
               <MapIcon size={16} />
-              <span>Map</span>
+              <span className="btn-label">Map</span>
             </button>
             <button
               onClick={() => setMapMode('satellite')}
               className={`glass-btn ${mapMode === 'satellite' ? 'active' : ''}`}
               title="Satellite Imagery"
-              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
             >
               <ImageIcon size={16} />
-              <span>Satellite</span>
+              <span className="btn-label">Satellite</span>
             </button>
           </div>
-          {lastSearchAddress && (
+          <div className="action-buttons">
+            {lastSearchAddress && (
+              <button
+                onClick={handleRefresh}
+                className="glass-btn"
+                title="Re-fetch data (bypass cache)"
+                disabled={loading}
+              >
+                <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <span className="btn-label">Refresh</span>
+              </button>
+            )}
             <button
-              onClick={handleRefresh}
-              className="glass-btn"
-              title="Re-fetch data (bypass cache)"
-              disabled={loading}
-              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+              onClick={() => setShowLog(prev => !prev)}
+              className={`glass-btn ${showLog ? 'active' : ''}`}
+              title="Toggle Activity Log"
             >
-              <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-              <span>Refresh</span>
+              <Terminal size={16} />
+              <span className="btn-label">Log</span>
             </button>
-          )}
-          <button
-            onClick={() => setShowLog(prev => !prev)}
-            className={`glass-btn ${showLog ? 'active' : ''}`}
-            title="Toggle Activity Log"
-            style={{ padding: '6px 12px', fontSize: '0.85rem' }}
-          >
-            <Terminal size={16} />
-            <span>Log</span>
-          </button>
-          {lotData && (
-            <button onClick={downloadBaseLayer} className="download-btn glass-btn">
-              <Download size={20} />
-              <span>Export GeoJSON</span>
-            </button>
-          )}
+            {lotData && (
+              <button onClick={downloadBaseLayer} className="glass-btn">
+                <Download size={16} />
+                <span className="btn-label">Export</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -199,7 +198,7 @@ function App() {
       </main>
 
       <footer className="glass-footer">
-        <p>© 2026 IrriPlan Engine • Data from NSW Spatial Services & OSM</p>
+        <p>© 2026 IrriPlan Engine {APP_VERSION} • NSW Spatial Services & OSM</p>
       </footer>
     </div>
   );
