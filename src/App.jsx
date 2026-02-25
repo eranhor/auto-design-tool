@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Search } from './components/Search';
 import { Map } from './components/Map';
 import { ApiService } from './services/api';
-import { Droplets, Download, Info } from 'lucide-react';
+import { Droplets, Download, Map as MapIcon, History, Image as ImageIcon, Focus } from 'lucide-react';
 
 function App() {
   const [loading, setLoading] = useState(false);
@@ -10,6 +10,11 @@ function App() {
   const [center, setCenter] = useState(null);
   const [lotData, setLotData] = useState(null);
   const [buildingsData, setBuildingsData] = useState(null);
+  const [mapMode, setMapMode] = useState('focused'); // 'focused', 'map', 'satellite'
+  const [history, setHistory] = useState(() => {
+    const saved = localStorage.getItem('searchHistory');
+    return saved ? JSON.parse(saved) : [];
+  });
 
   const handleSearch = async (address) => {
     setLoading(true);
@@ -18,10 +23,16 @@ function App() {
       const location = await ApiService.geocodeAddress(address);
       setCenter(location);
 
-      const lot = await ApiService.fetchLotBoundary(location.lat, location.lon);
-      setLotData(lot ? { type: 'FeatureCollection', features: [lot] } : null);
+      // Save to history
+      const newHistory = [address, ...history.filter(h => h !== address)].slice(0, 5);
+      setHistory(newHistory);
+      localStorage.setItem('searchHistory', JSON.stringify(newHistory));
 
-      const buildings = await ApiService.fetchBuildings(location.lat, location.lon);
+      const lotCollection = await ApiService.fetchLotBoundary(location.lat, location.lon, address);
+      setLotData(lotCollection);
+
+      const mainLot = lotCollection?.features?.[0] || null;
+      const buildings = await ApiService.fetchBuildings(location.lat, location.lon, mainLot);
       setBuildingsData(buildings);
     } catch (err) {
       setError(err.message);
@@ -54,8 +65,37 @@ function App() {
           <Droplets className="logo-icon" size={32} />
           <h1>IrriPlan <span>Auto</span></h1>
         </div>
-        <Search onSearch={handleSearch} loading={loading} />
-        <div className="actions">
+        <Search onSearch={handleSearch} loading={loading} history={history} />
+        <div className="actions" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: '8px', padding: '4px', gap: '4px' }}>
+            <button
+              onClick={() => setMapMode('focused')}
+              className={`glass-btn ${mapMode === 'focused' ? 'active' : ''}`}
+              title="Exclusive Lot Focus"
+              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+            >
+              <Focus size={16} />
+              <span>Focus</span>
+            </button>
+            <button
+              onClick={() => setMapMode('map')}
+              className={`glass-btn ${mapMode === 'map' ? 'active' : ''}`}
+              title="Street Map View"
+              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+            >
+              <MapIcon size={16} />
+              <span>Map</span>
+            </button>
+            <button
+              onClick={() => setMapMode('satellite')}
+              className={`glass-btn ${mapMode === 'satellite' ? 'active' : ''}`}
+              title="Satellite Imagery"
+              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+            >
+              <ImageIcon size={16} />
+              <span>Satellite</span>
+            </button>
+          </div>
           {lotData && (
             <button onClick={downloadBaseLayer} className="download-btn glass-btn">
               <Download size={20} />
@@ -67,18 +107,7 @@ function App() {
 
       <main>
         {error && <div className="error-toast">{error}</div>}
-        <Map center={center} lotData={lotData} buildingsData={buildingsData} />
-
-        {!lotData && !loading && (
-          <div className="onboarding-overlay">
-            <div className="glass-card">
-              <Info size={48} className="info-icon" />
-              <h2>Ready to Design?</h2>
-              <p>Type an address above to retrieve property boundaries and structure layouts automatically.</p>
-              <div className="example">Example: 47 Sorlie Road, Frenchs Forest</div>
-            </div>
-          </div>
-        )}
+        <Map center={center} lotData={lotData} buildingsData={buildingsData} mapMode={mapMode} />
       </main>
 
       <footer className="glass-footer">
